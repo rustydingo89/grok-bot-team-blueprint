@@ -1,5 +1,7 @@
 # grok-bot-team-blueprint
 
+[![CI](https://github.com/rustydingo89/grok-bot-team-blueprint/actions/workflows/ci.yml/badge.svg)](https://github.com/rustydingo89/grok-bot-team-blueprint/actions/workflows/ci.yml)
+
 **A playbook and starter kit for running a small business with a team of Grok Bots,
 without losing control of it.**
 
