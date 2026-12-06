@@ -1,0 +1,13 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+.venv/
+.env
+.env.*
+# Your private terms for tools/privacy_check.py. Never commit this file.
+.privacy-terms
+# Local knowledge base data used while trying things out
+kb-data/
+report.json

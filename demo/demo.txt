@@ -1,0 +1,59 @@
+$ kb init
+created /tmp/demo/kb-data
+
+$ kb --agent chief add "Return policy" -t policy --owner chief -b "30 days with receipt. Store credit after 30 days."
+added return-policy
+
+$ kb --agent stock add "Reorder points" --json -t stock --owner stock -b '{"tube-700x35": 12, "chain-11s": 4}'
+added reorder-points
+
+$ kb --agent chief add "Delegation: review replies" -t approvals --owner owner -b "Inbox Triage may answer 4-5 star reviews with the approved template. Expires in 90 days."
+added delegation-review-replies
+
+$ kb --agent desk add "Supplier login" -b "password: hunter2hunter2"
+kb: refused: note looks like it contains a secret (password assignment). Keep secrets in env vars or a vault, never in shared memory.
+
+$ kb --agent books edit return-policy -a "Sale items: store credit only."
+updated return-policy
+
+$ kb search store credit
+return-policy                    md   2026-12-06 chief          policy                   Return policy
+
+$ kb history return-policy
+v1  2026-12-06T15:39:53Z  add   by chief
+v2  2026-12-06T15:39:53Z  edit  by books
+
+$ kb list
+delegation-review-replies        md   2026-12-06 owner          approvals                Delegation: review replies
+reorder-points                   json 2026-12-06 stock          stock                    Reorder points
+return-policy                    md   2026-12-06 chief          policy                   Return policy
+
+$ kb verify
+ok: 3 notes, no problems
+
+$ offload
+16 cases x 2 backends
+
+MOCK MODE: no model was called; latency and tokens are simulated.
+
+backend                 accuracy errors   p50 ms   p90 ms   tokens  est. cost
+-----------------------------------------------------------------------------
+mock-local                 12/16      0      185      198     1778 $   0.0000
+mock-grok                  16/16      0      481      489     1706 $   0.0043
+
+agreement by task:
+  mock-local vs mock-grok: classify 6/8, changed 4/5, extract 2/3  (all 12/16)
+
+disagreements:
+  cls-07 [classify] mock-local=billing; mock-grok=support
+  cls-08 [classify] mock-local=sales; mock-grok=spam
+  chg-05 [changed] mock-local=true; mock-grok=false
+  ext-01 [extract] mock-local={"invoice_number": "invoice"}; mock-grok={"invoice_number": "inv-7731"}
+
+recommendation (threshold 90%):
+  classify: keep on the stronger model (mock-local 6/8 of expected answers)
+  changed: keep on the stronger model (mock-local 4/5 of expected answers)
+  extract: keep on the stronger model (mock-local 2/3 of expected answers)
+
+cost uses example rates (USD per 1M tokens); pass --price to use real ones.
+
