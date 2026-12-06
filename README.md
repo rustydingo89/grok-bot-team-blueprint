@@ -91,8 +91,7 @@ pytest --cov=teamkb --cov=offload
 python tools/privacy_check.py      # add your own terms to an untracked .privacy-terms
 ```
 
-CI config is in [`ci/github-actions.yml`](ci/github-actions.yml); copy it to
-`.github/workflows/ci.yml` to enable it.
+CI lives in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Built with Grok
 

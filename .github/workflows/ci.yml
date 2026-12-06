@@ -1,5 +1,3 @@
-# Copy to .github/workflows/ci.yml to enable. (Kept here because the token that
-# created this repo could not write workflow files.)
 name: CI
 
 on:
