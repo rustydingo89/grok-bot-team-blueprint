@@ -14,6 +14,7 @@ and the rules, and decides what gets published.
 | `kb` (`src/teamkb/`) | Written by Grok Bot from scratch in standard-library Python; designed around plain files, atomic writes and an append-only history so it survives a machine reset |
 | `offload` (`src/offload/`) | Written by Grok Bot; the Grok backend calls `POST https://api.x.ai/v1/responses` (default model `grok-4.20-non-reasoning`) and reads the key only from `XAI_API_KEY` |
 | Tests and lint | Written and run by Grok Bot: pytest with small hand-written HTTP fakes, and ruff. The suite never makes a network call and removes `XAI_API_KEY` from its environment, so CI needs no key |
+| Weekly fixes (from December 7, 2026) | Grok Bot picks the top items from [ROADMAP.md](ROADMAP.md) each week, writes the fix and a regression test, and ships it; for example the number-only invoice ID fix |
 | Demo | `demo/demo.sh` run in the sandbox; images rendered from its real output by `tools/render_terminal.py` |
 
 ## Live Grok runs
@@ -85,7 +86,10 @@ list rates. The 0.1.0 code needed no changes for it.
 ## Being honest about testing
 
 - **No real local model was called.** The Ollama-compatible backend is tested against
-  recorded-shape fake responses. Live runs above used the mock in its place.
+  recorded-shape fake responses, and (since the week of December 7, 2026) end to end over
+  real HTTP against a small stand-in server on 127.0.0.1. That proves the request and reply
+  plumbing, not how well any particular model answers. Live runs above used the mock in
+  place of a local model.
 - **The demo numbers are mock numbers.** In mock mode, "mock-local" is a set of keyword
   rules and "mock-grok" echoes the fixture's expected answers. Latency and tokens are
   simulated, and the cost column uses list rates. The report says so at the top.

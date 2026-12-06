@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+**Fixed**
+- `offload` extract checks: number-only IDs such as `Invoice no. 5521` were compared and
+  reported as `5521.0`, and IDs with leading zeros lost them. Fields that hold identifiers
+  (`invoice_number`, `po_number`, `sku`, `*_id`, ...) now compare as text; amount-like
+  fields (`amount`, `total`, `price`, ...) still compare as rounded numbers. A model that
+  answers an ID as a JSON number still matches.
+
+**Tests**
+- New offline end-to-end test of the local (Ollama-compatible) path: a stand-in server on
+  127.0.0.1 answers `/api/tags` and `/api/chat`, so the real HTTP transport, request body
+  and reply parsing run in CI without Ollama.
+
 ## 0.2.0 (2026-12-06)
 
 A newcomer can now go from clone to a working setup in about an hour, and live Grok mode

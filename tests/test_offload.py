@@ -91,6 +91,25 @@ def test_normalize_and_match():
         normalize("nope", {})
 
 
+def test_number_only_invoice_ids_stay_text():
+    # Regression: "Invoice no. 5521" used to normalize to 5521.0, so reports
+    # showed a float and "J-0098" vs "0098"-style IDs lost their zeros.
+    got = normalize("extract", {"invoice_number": "5521", "amount": "215.75"})
+    assert got == {"amount": 215.75, "invoice_number": "5521"}
+    assert normalize("extract", {"invoice_number": 5521})["invoice_number"] == "5521"
+    assert normalize("extract", {"invoice_number": 5521.0})["invoice_number"] == "5521"
+    assert normalize("extract", {"invoice_number": "0098"})["invoice_number"] == "0098"
+    assert normalize("extract", {"po_number": " PO-12 "})["po_number"] == "po-12"
+    assert normalize("extract", {"order_total": "$9.50"})["order_total"] == 9.5
+    assert normalize("extract", {"invoice_amount": "1,000"})["invoice_amount"] == 1000.0
+    assert normalize("extract", {"invoice_number": None})["invoice_number"] is None
+    # A model that answers with a JSON number still matches the text fixture.
+    case = next(c for c in load_cases(cli.default_fixtures()) if c.id == "ext-03")
+    reply = {"invoice_number": 5521, "amount": 215.75, "due_date": "2026-04-30"}
+    assert answers_match("extract", normalize("extract", reply, case), expected_answer(case))
+    assert expected_answer(case)["invoice_number"] == "5521"
+
+
 def test_case_validation():
     with pytest.raises(ValueError, match="unknown task"):
         Case.from_dict({"id": "x", "task": "translate"})

@@ -101,7 +101,35 @@ def parse_json_reply(text: str) -> dict[str, Any] | None:
     return val if isinstance(val, dict) else None
 
 
-def _norm_scalar(v: Any) -> Any:
+_ID_HINTS = ("invoice", "number", "no", "num", "id", "sku", "po", "ref", "code", "zip")
+_MONEY_HINTS = ("amount", "total", "price", "cost", "balance", "qty", "quantity")
+
+
+def _is_id_field(key: str | None) -> bool:
+    """True for fields that hold identifiers, which compare as text, not numbers.
+
+    "Invoice no. 5521" must stay "5521" (and "0098" must not become 98), while
+    amount-like fields still compare as rounded numbers.
+    """
+    if not key:
+        return False
+    parts = key.strip().lower().replace("-", "_").replace(" ", "_").split("_")
+    if any(h in parts for h in _MONEY_HINTS):
+        return False
+    return any(h in parts for h in _ID_HINTS)
+
+
+def _norm_id(v: Any) -> Any:
+    if v is None or isinstance(v, bool):
+        return v
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    return str(v).strip().lower()
+
+
+def _norm_scalar(v: Any, key: str | None = None) -> Any:
+    if _is_id_field(key):
+        return _norm_id(v)
     if isinstance(v, str):
         s = v.strip().lower()
         num = s.replace(",", "").lstrip("$")
@@ -130,7 +158,7 @@ def normalize(task: str, reply: dict[str, Any] | None, case: Case | None = None)
         return bool(val) if val is not None else None
     if task == "extract":
         keys = (case.fields if case and case.fields else None) or sorted(reply)
-        return {k: _norm_scalar(reply.get(k)) for k in keys}
+        return {k: _norm_scalar(reply.get(k), k) for k in keys}
     raise ValueError(f"unknown task {task}")
 
 
