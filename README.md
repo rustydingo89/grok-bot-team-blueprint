@@ -137,6 +137,10 @@ regenerate the demo output and images: `pip install pillow`, then
 
 CI lives in [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
+## Roadmap
+
+What's next, and what shipped each week: [ROADMAP.md](ROADMAP.md). Fixes and features land weekly with tests.
+
 ## Built with Grok
 
 A Grok Bot agent wrote this project: the playbook, the code, the tests and the demo. The
