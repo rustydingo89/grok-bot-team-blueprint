@@ -262,7 +262,7 @@ def test_key_never_appears_in_errors_or_repr():
     assert "[redacted]" in res.error
     assert key not in repr(b)
     assert redact(f"x {key} y") == "x [redacted] y"
-    assert redact("team a9d282da-0000-4413-8639-80f17395226d here") == "team [id] here"
+    assert redact("team 00000000-1111-2222-3333-444444444444 here") == "team [id] here"
 
 
 def test_key_whitespace_is_trimmed():
