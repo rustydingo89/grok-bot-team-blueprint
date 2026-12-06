@@ -2,7 +2,8 @@
 # Reproduce the demo: a bike shop's bot team using kb, then the offload harness in mock mode.
 # Needs: pip install -e .   (no network, no keys)
 set -euo pipefail
-WORK=$(mktemp -d)
+WORK=${DEMO_WORK:-$(mktemp -d)}
+mkdir -p "$WORK"
 export KB_DIR="$WORK/kb-data"
 run() { printf '$ %s\n' "$1"; eval "$1" || true; echo; }
 
@@ -16,5 +17,6 @@ run 'kb search store credit'
 run 'kb history return-policy'
 run 'kb list'
 run 'kb verify'
+run 'kb --agent chief doctor'
 run 'offload'
 rm -rf "$WORK"

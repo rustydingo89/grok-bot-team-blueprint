@@ -19,6 +19,8 @@ survives all of that and can be read by any bot or human.
 
 ```text
 kb init                                   create the folder layout
+kb init --git                             ...and make it a git repo so `kb sync` works
+kb doctor                                 check folder, git, KB_DIR/KB_AGENT; prints fixes
 kb add "Return policy" -b "30 days..." -t policy --owner chief
 kb add "Reorder points" --json -b '{"tubes-700c": 12}' -t stock
 kb get return-policy                      show a note
@@ -34,7 +36,11 @@ kb sync                                   git commit, pull --rebase, push
 ```
 
 Set `KB_DIR` to the folder, and `KB_AGENT` to the bot's name in each bot's environment,
-so every change is attributed.
+so every change is attributed. `KB_DIR` may start with `~`.
+
+Guard rails: notes over 1 MB are refused (store the document elsewhere and put a summary
+and link in the kb), binary files are refused, adding a second note with an existing title
+warns you and points at `kb edit`, and every error is one `kb: ...` line, never a traceback.
 
 ## Folder layout
 

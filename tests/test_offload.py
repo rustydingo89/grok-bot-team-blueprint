@@ -183,9 +183,13 @@ def test_ollama_env_defaults(monkeypatch):
 def test_ollama_availability_and_errors():
     assert OllamaBackend(transport=FakeTransport([(200, {"models": []})])).available()
     assert not OllamaBackend(transport=FakeTransport([BackendError("down")])).available()
-    res = OllamaBackend(transport=FakeTransport([(500, {"error": "oom"})])).run(CLS)
+    res = OllamaBackend(
+        transport=FakeTransport([(500, {"error": "oom"})]), sleep=lambda s: None
+    ).run(CLS)
     assert "HTTP 500" in res.error
-    res = OllamaBackend(transport=FakeTransport([BackendError("refused")])).run(CLS)
+    res = OllamaBackend(
+        transport=FakeTransport([BackendError("refused")]), sleep=lambda s: None
+    ).run(CLS)
     assert res.error == "refused"
 
 
@@ -208,7 +212,7 @@ def test_grok_request_shape():
     assert call["method"] == "POST"
     assert call["url"] == GROK_URL == "https://api.x.ai/v1/responses"
     assert call["headers"]["Authorization"] == "Bearer test-key-not-real"
-    assert call["body"]["model"] == "grok-4.7"
+    assert call["body"]["model"] == "grok-4.20-non-reasoning"
     assert call["body"]["input"][1]["role"] == "user"
     assert call["body"]["store"] is False
     assert (res.input_tokens, res.output_tokens) == (120, 15)
@@ -228,7 +232,9 @@ def test_grok_key_from_env_only(monkeypatch):
 def test_grok_errors():
     b = GrokBackend(api_key="k", transport=FakeTransport([(401, {"error": "bad key"})]))
     assert "HTTP 401" in b.run(CLS).error
-    b = GrokBackend(api_key="k", transport=FakeTransport([BackendError("timeout")]))
+    b = GrokBackend(
+        api_key="k", transport=FakeTransport([BackendError("timeout")]), sleep=lambda s: None
+    )
     assert b.run(CLS).error == "timeout"
 
 
@@ -279,10 +285,12 @@ def test_harness_metrics():
 
 def test_harness_errors_count_as_misses():
     t = FakeTransport([(500, {"error": "x"})])
-    report = run([CLS], [GrokBackend(api_key="k", transport=t), MockBackend("m")])
+    grok = GrokBackend(api_key="k", transport=t, sleep=lambda s: None)
+    report = run([CLS], [grok, MockBackend("m")])
     assert report.to_dict()["summary"][0]["errors"] == 1
     assert report.accuracy(report.backends[0]) == (0, 1)
-    assert "MOCK MODE" in report.render()
+    assert "PARTLY MOCK: m simulated" in report.render()
+    assert len(t.calls) == 3  # first try plus two retries
 
 
 def test_recommend_uses_agreement_without_expected():
@@ -347,7 +355,7 @@ def test_cli_live_uses_real_backends_with_fake_transport(monkeypatch):
     text = out.getvalue()
     assert "MOCK MODE" not in text
     assert "local:" in text
-    assert "grok:grok-4.7" in text
+    assert "grok:grok-4.20-non-reasoning" in text
 
 
 def test_cli_live_single_backend(monkeypatch):

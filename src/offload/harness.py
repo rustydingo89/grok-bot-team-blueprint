@@ -12,13 +12,15 @@ from typing import Any
 from .backends import Backend, Result
 from .tasks import Case, answers_match, expected_answer, normalize, parse_json_reply
 
-# Example prices in USD per 1M tokens. These are placeholders for the cost
-# column, not a quote: set real rates with --price NAME=IN,OUT.
+# Prices in USD per 1M input / output tokens, used when the API does not report
+# a call's cost. "grok" is the default model's December 2026 list price; mock
+# rows use the same so mock and live reports are comparable. Override with
+# --price NAME=IN,OUT. Live Grok rows use the cost the API reports per call.
 DEFAULT_PRICES = {
     "local": (0.0, 0.0),
-    "grok": (2.0, 10.0),
+    "grok": (1.25, 2.50),
     "mock:heuristic": (0.0, 0.0),
-    "mock:reference": (2.0, 10.0),
+    "mock:reference": (1.25, 2.50),
 }
 
 
@@ -54,10 +56,23 @@ class Report:
     # ---- metrics -----------------------------------------------------------
 
     def cost(self, backend: Backend) -> float:
-        pin, pout = self.prices.get(backend.name) or self.prices.get(backend.kind, (0.0, 0.0))
-        tin = sum(r.results[backend.name].input_tokens for r in self.rows)
-        tout = sum(r.results[backend.name].output_tokens for r in self.rows)
-        return (tin * pin + tout * pout) / 1_000_000
+        explicit = self.prices.get(backend.name)
+        pin, pout = explicit or self.prices.get(backend.kind, (0.0, 0.0))
+        total = 0.0
+        for r in self.rows:
+            res = r.results[backend.name]
+            if res.cost_usd is not None and not explicit:
+                total += res.cost_usd
+            else:
+                total += (res.input_tokens * pin + res.output_tokens * pout) / 1_000_000
+        return total
+
+    def cost_reported(self, backend: Backend) -> bool:
+        """True when every billed call's cost came from the API itself."""
+        billed = [
+            r.results[backend.name] for r in self.rows if r.results[backend.name].input_tokens
+        ]
+        return bool(billed) and all(res.cost_usd is not None for res in billed)
 
     def accuracy(self, backend: Backend, task: str | None = None) -> tuple[int, int]:
         hit = total = 0
@@ -131,6 +146,7 @@ class Report:
                     "input_tokens": sum(r.results[b.name].input_tokens for r in self.rows),
                     "output_tokens": sum(r.results[b.name].output_tokens for r in self.rows),
                     "est_cost_usd": round(self.cost(b), 6),
+                    "cost_source": "api" if self.cost_reported(b) else "rates",
                 }
             )
         pairs = [
@@ -156,12 +172,18 @@ class Report:
 
     def render(self) -> str:
         lines = []
-        any_mock = any(b.mock for b in self.backends)
-        if any_mock:
+        mocks = [b.name for b in self.backends if b.mock]
+        if mocks and len(mocks) == len(self.backends):
             lines.append("MOCK MODE: no model was called; latency and tokens are simulated.")
             lines.append("")
+        elif mocks:
+            lines.append(
+                f"PARTLY MOCK: {', '.join(mocks)} simulated (no model called); the rest are live."
+            )
+            lines.append("")
+        w = max([22] + [len(b.name) for b in self.backends])
         head = (
-            f"{'backend':<22} {'accuracy':>9} {'errors':>6} {'p50 ms':>8} {'p90 ms':>8} "
+            f"{'backend':<{w}} {'accuracy':>9} {'errors':>6} {'p50 ms':>8} {'p90 ms':>8} "
             f"{'tokens':>8} {'est. cost':>10}"
         )
         lines += [head, "-" * len(head)]
@@ -169,12 +191,13 @@ class Report:
             hit, total = s["accuracy"]
             acc = f"{hit}/{total}" if total else "-"
             lines.append(
-                f"{s['backend']:<22} {acc:>9} {s['errors']:>6} {s['latency_ms_median']:>8.0f} "
+                f"{s['backend']:<{w}} {acc:>9} {s['errors']:>6} {s['latency_ms_median']:>8.0f} "
                 f"{s['latency_ms_p90']:>8.0f} {s['input_tokens'] + s['output_tokens']:>8} "
                 f"${s['est_cost_usd']:>9.4f}"
             )
-        lines.append("")
-        lines.append("agreement by task:")
+        if len(self.backends) > 1:
+            lines.append("")
+            lines.append("agreement by task:")
         for a, b in combinations(self.backends, 2):
             parts = []
             for task in self.tasks():
@@ -201,8 +224,30 @@ class Report:
             lines.append("")
             lines.append("recommendation (threshold 90%):")
             lines += [f"  {line}" for line in rec]
+        errs = [
+            (r.case.id, b.name, r.results[b.name].error)
+            for r in self.rows
+            for b in self.backends
+            if r.results[b.name].error
+        ]
+        if errs:
+            lines.append("")
+            lines.append("errors:")
+            shown = set()
+            for cid, name, msg in errs:
+                if (name, msg) in shown:
+                    continue
+                shown.add((name, msg))
+                lines.append(f"  {cid} {name}: {msg}")
         lines.append("")
-        lines.append("cost uses example rates (USD per 1M tokens); pass --price to use real ones.")
+        api = [b.name for b in self.backends if self.cost_reported(b)]
+        if api:
+            lines.append(f"cost for {', '.join(api)} is what the API reported per call.")
+        if any(not self.cost_reported(b) for b in self.backends):
+            lines.append(
+                ("other costs" if api else "cost")
+                + " uses list rates (USD per 1M tokens, Dec 2026); --price overrides."
+            )
         return "\n".join(lines)
 
 

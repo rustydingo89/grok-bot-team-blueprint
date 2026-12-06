@@ -20,8 +20,8 @@ $ kb search store credit
 return-policy                    md   2026-12-06 chief          policy                   Return policy
 
 $ kb history return-policy
-v1  2026-12-06T15:39:53Z  add   by chief
-v2  2026-12-06T15:39:53Z  edit  by books
+v1  2026-12-06T18:46:28Z  add   by chief
+v2  2026-12-06T18:46:28Z  edit  by books
 
 $ kb list
 delegation-review-replies        md   2026-12-06 owner          approvals                Delegation: review replies
@@ -31,6 +31,14 @@ return-policy                    md   2026-12-06 chief          policy          
 $ kb verify
 ok: 3 notes, no problems
 
+$ kb --agent chief doctor
+OK    Python 3.13
+OK    knowledge base folder from $KB_DIR: /tmp/demo/kb-data
+OK    3 notes, all readable, each with history
+WARN  folder is not in a git repo, so it is not reset-safe. Fix: kb init --git
+OK    writing as agent 'chief'
+all good
+
 $ offload
 16 cases x 2 backends
 
@@ -38,22 +46,21 @@ MOCK MODE: no model was called; latency and tokens are simulated.
 
 backend                 accuracy errors   p50 ms   p90 ms   tokens  est. cost
 -----------------------------------------------------------------------------
-mock-local                 12/16      0      185      198     1778 $   0.0000
-mock-grok                  16/16      0      481      489     1706 $   0.0043
+mock-local                 13/16      0      185      198     1778 $   0.0000
+mock-grok                  16/16      0      481      489     1706 $   0.0023
 
 agreement by task:
-  mock-local vs mock-grok: classify 6/8, changed 4/5, extract 2/3  (all 12/16)
+  mock-local vs mock-grok: classify 6/8, changed 4/5, extract 3/3  (all 13/16)
 
 disagreements:
   cls-07 [classify] mock-local=billing; mock-grok=support
   cls-08 [classify] mock-local=sales; mock-grok=spam
   chg-05 [changed] mock-local=true; mock-grok=false
-  ext-01 [extract] mock-local={"invoice_number": "invoice"}; mock-grok={"invoice_number": "inv-7731"}
 
 recommendation (threshold 90%):
   classify: keep on the stronger model (mock-local 6/8 of expected answers)
   changed: keep on the stronger model (mock-local 4/5 of expected answers)
-  extract: keep on the stronger model (mock-local 2/3 of expected answers)
+  extract: offload (mock-local 3/3 of expected answers)
 
-cost uses example rates (USD per 1M tokens); pass --price to use real ones.
+cost uses list rates (USD per 1M tokens, Dec 2026); --price overrides.
 
