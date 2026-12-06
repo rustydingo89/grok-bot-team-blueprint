@@ -25,7 +25,7 @@ base. Work ships weekly (by Thursday) with tests. Live Grok calls stay in the pe
 
 ## Done this week (Dec 6–10, 2026)
 
-- Fixed: number-only invoice IDs (`Invoice no. 5521`) were compared and shown as `5521.0`,
+- v0.2.1. Fixed: number-only invoice IDs (`Invoice no. 5521`) were compared and shown as `5521.0`,
   and leading zeros were lost. ID fields now compare as text; regression test added.
 - New offline end-to-end test of the local (Ollama-compatible) path over real HTTP against
   a stand-in server on 127.0.0.1.

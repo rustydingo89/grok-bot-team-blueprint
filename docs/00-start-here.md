@@ -32,8 +32,8 @@ kb --version && offload --version
 **Checkpoint:**
 
 ```text
-kb 0.2.0
-offload 0.2.0
+kb 0.2.1
+offload 0.2.1
 ```
 
 The virtual environment matters: many systems refuse a plain `pip install` without one

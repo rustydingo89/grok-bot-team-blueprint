@@ -9,4 +9,4 @@ Three task types cover most routine "is this worth waking a big model for?" work
 With no API key and no local model, everything runs in mock mode.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"

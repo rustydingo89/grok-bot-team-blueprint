@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.1 (2026-12-06)
 
 **Fixed**
 - `offload` extract checks: number-only IDs such as `Invoice no. 5521` were compared and

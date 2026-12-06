@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "grok-bot-team-blueprint"
-version = "0.2.0"
+version = "0.2.1"
 description = "Playbook and starter kit for running a small business with a team of Grok Bots: roles, approval rules, a reset-safe shared knowledge base, routine templates and a local-model offload harness."
 readme = "README.md"
 requires-python = ">=3.9"
